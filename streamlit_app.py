@@ -29,6 +29,24 @@ from io import StringIO
 
 VERSION = "Sniper Integrated V1"   # 版本只定義這一次, 避免 v142/V150 的版本錯亂重演
 st.set_page_config(page_title=VERSION, layout="wide")
+
+# 密碼門 (選配): secrets 有設 APP_PASSWORD 時, 輸入正確才跑, 保護富果額度不被路人消耗。
+# 密碼只存在 Streamlit secrets, 不在程式碼/GitHub, 訪客看不到也拿不到。
+try:
+    _app_pw = str(st.secrets.get("APP_PASSWORD", ""))
+except Exception:
+    _app_pw = ""
+if _app_pw and not st.session_state.get("authed"):
+    st.title(f"🔒 {VERSION}")
+    _entered = st.text_input("請輸入密碼", type="password")
+    if _entered:
+        import hmac
+        if hmac.compare_digest(_entered, _app_pw):
+            st.session_state["authed"] = True
+            st.rerun()
+        else:
+            st.error("密碼錯誤")
+    st.stop()
 st.markdown("""
     <style>
     [data-testid="stMetricValue"] { font-size: 1.2rem !important; }
